@@ -78,9 +78,9 @@ pass "%PDF- magic bytes"
 grep -qi 'content-type: application/pdf' "$WORKDIR/headers.txt" || fail "Content-Type is not application/pdf"
 pass "Content-Type: application/pdf"
 
-# Size floor: a PDF whose fonts are missing is dramatically smaller, so this is a
-# surprisingly effective tofu detector. Real text plus a red background and CJK
-# glyphs comfortably exceeds 3KB.
+# Size floor: a PDF whose fonts are missing is much smaller, so this catches
+# tofu well. Real text plus a red background and CJK glyphs comes to well over
+# 3KB.
 SIZE=$(wc -c < "$WORKDIR/out.pdf" | tr -d ' ')
 [ "$SIZE" -gt 3000 ] || fail "PDF is only ${SIZE} bytes; fonts or backgrounds are probably missing"
 pass "size ${SIZE} bytes (> 3000)"

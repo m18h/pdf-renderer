@@ -16,7 +16,7 @@ func quietLogger() *slog.Logger {
 }
 
 // fakeHandle stands in for a browser process. No Chromium involved, so the whole
-// supervisor — crash detection, replacement, recycling, concurrency — is
+// supervisor (crash detection, replacement, recycling, concurrency) is
 // exercised deterministically.
 type fakeHandle struct {
 	mu       sync.Mutex
@@ -395,7 +395,7 @@ func TestLaunchFailureIsBounded(t *testing.T) {
 	if err := p.Do(context.Background(), noop); err == nil {
 		t.Error("Do() error = nil, want a failure when no browser can start")
 	}
-	// Two attempts at most, so at most two relaunch tries — not a spin loop.
+	// Two attempts at most, so at most two relaunch tries, not a spin loop.
 	if got := l.launches.Load() - before; got > 2 {
 		t.Errorf("relaunch attempts = %d, want at most 2", got)
 	}
@@ -445,7 +445,7 @@ func TestRenderErrorOnHealthyBrowserIsNotRetried(t *testing.T) {
 
 // The tab context descends from the browser, not from the caller, so without an
 // explicit bridge a client disconnect or expired deadline would leave the render
-// running — holding its semaphore slot and its renderer process.
+// running, holding its semaphore slot and its renderer process.
 func TestCallerCancellationCancelsTheTab(t *testing.T) {
 	p, _ := newTestPool(t, Config{MaxConcurrent: 1, AcquireTimeout: 5 * time.Second})
 

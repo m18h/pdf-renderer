@@ -91,10 +91,10 @@ type Normalized struct {
 
 type sizeMM struct{ W, H float64 }
 
-// pageSizes is our own table because there is no named-size parameter in the
-// DevTools protocol — Puppeteer's format:"A4" is a client-side lookup. The ISO
-// B/C and Qt-specific names are carried over so callers who passed them to
-// wkhtmltopdf keep working.
+// pageSizes is our own table because the DevTools protocol has no named-size
+// parameter; Puppeteer's format:"A4" is a client-side lookup. The ISO B/C and
+// Qt-specific names are carried over so callers who passed them to wkhtmltopdf
+// keep working.
 var pageSizes = map[string]sizeMM{
 	"a0": {841, 1189}, "a1": {594, 841}, "a2": {420, 594}, "a3": {297, 420},
 	"a4": {210, 297}, "a5": {148, 210}, "a6": {105, 148},

@@ -46,7 +46,7 @@ func TestPrintParamsA4Portrait(t *testing.T) {
 }
 
 // The North American sizes are defined in whole inches, so these must be
-// bit-exact — a rounding slip here is the kind a human spots in the output.
+// bit-exact. A rounding slip here is the kind a human spots in the output.
 func TestPrintParamsExactInchSizes(t *testing.T) {
 	tests := []struct {
 		size string

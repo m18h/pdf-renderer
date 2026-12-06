@@ -9,8 +9,8 @@ import (
 // The complete protocol 1.3 parameter set is: landscape, displayHeaderFooter,
 // printBackground, scale, paperWidth/Height, margin{Top,Bottom,Left,Right},
 // pageRanges, header/footerTemplate, preferCSSPageSize, transferMode,
-// generateTaggedPDF, generateDocumentOutline. There is nothing else, and in
-// particular there is no DPI parameter — Chromium hardcodes print DPI to 72
+// generateTaggedPDF, generateDocumentOutline. There is nothing else. In
+// particular there is no DPI parameter: Chromium hardcodes print DPI to 72
 // (kPointsPerInch) in pdf_print_utils.cc.
 //
 // Booleans and margins are pointers in the protocol types: nil leaves the field
