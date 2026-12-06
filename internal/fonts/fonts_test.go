@@ -55,7 +55,7 @@ func writeFile(t *testing.T, dir, name string) {
 	}
 }
 
-// A missing directory is the normal case — nothing was mounted.
+// A missing directory is the normal case: nothing was mounted.
 func TestPrepareMissingDirIsNotAnError(t *testing.T) {
 	tc := newTestConfig(t, filepath.Join(t.TempDir(), "does-not-exist"))
 

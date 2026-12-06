@@ -3,8 +3,8 @@ name: CI
 on:
   schedule:
     # Weekly drift catch-all. Dependabot (see .github/dependabot.yml) is what
-    # actually keeps the Chromium base image current — a cron against a pinned
-    # tag only produces bit-identical rebuilds.
+    # keeps the Chromium base image current; a cron against a pinned tag only
+    # produces bit-identical rebuilds.
     - cron: '32 3 * * 1'
   push:
     branches: [ "master" ]
@@ -106,7 +106,7 @@ jobs:
             type=ref,event=branch
             type=sha,format=short
 
-      # Single-arch, loaded locally, so the smoke job can actually run it.
+      # Single-arch, loaded locally, so the smoke job can run it.
       - name: Build for smoke test
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -119,8 +119,8 @@ jobs:
       - name: Smoke test the image
         run: ./deploy/smoke.sh pdf-renderer:smoke
 
-      # Builds a CJK-less variant and proves a mounted font is actually embedded
-      # in the output, rather than merely that the request succeeded.
+      # Builds a CJK-less variant and checks that a mounted font is embedded in
+      # the output, not just that the request succeeded.
       - name: Smoke test runtime font mounting
         run: ./deploy/smoke-fonts.sh pdf-renderer:smoke
 

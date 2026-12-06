@@ -50,7 +50,7 @@ func serveHTML(ctx context.Context, body []byte) (*htmlOrigin, error) {
 		h := w.Header()
 		// Set the charset explicitly. Without it Chromium sniffs the encoding,
 		// and any non-ASCII text in a document with no <meta charset> renders as
-		// mojibake — a classic wkhtmltopdf-migration bug report.
+		// mojibake, a common bug report when migrating from wkhtmltopdf.
 		h.Set("Content-Type", "text/html; charset=utf-8")
 		h.Set("Cache-Control", "no-store")
 		h.Set("Content-Length", strconv.Itoa(len(body)))
@@ -68,8 +68,8 @@ func serveHTML(ctx context.Context, body []byte) (*htmlOrigin, error) {
 }
 
 // Hits reports how many times the document was fetched. Zero hits at print time
-// means Chromium never loaded our HTML — a far better diagnostic than an
-// inexplicably empty PDF.
+// means Chromium never loaded our HTML, which is easier to diagnose than an
+// unexplained empty PDF.
 func (o *htmlOrigin) Hits() int64 { return o.hits.Load() }
 
 // Close tears the listener down immediately, in-flight requests included.

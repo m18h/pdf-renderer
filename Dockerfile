@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ##############################################################################
-# build — runs natively and cross-compiles via GOOS/GOARCH, so the Go build
+# build: runs natively and cross-compiles via GOOS/GOARCH, so the Go build
 # never goes through QEMU on a multi-arch build.
 ##############################################################################
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24 AS builder
@@ -25,25 +25,25 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -o /out/pdf-renderer .
 
 ##############################################################################
-# distroless — the runtime base: glibc, libstdc++, CA certificates and tzdata,
+# distroless: the runtime base. glibc, libstdc++, CA certificates and tzdata,
 # with no shell and no package manager. Pinned by digest because distroless
 # publishes no versioned tags; Dependabot keeps the digest current.
 ##############################################################################
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS distroless
 
 ##############################################################################
-# rootfs — assembles every file the runtime adds on top of distroless.
+# rootfs: assembles every file the runtime adds on top of distroless.
 ##############################################################################
 # chromedp/headless-shell is Chromium's headless shell on Debian trixie, the
 # same release and glibc as cc-debian13, so its files run unchanged on the
-# distroless base. The Chrome team recommends this binary (rather than full
-# Chrome in new-headless mode) for exactly this workload: it needs no X11, no
-# Wayland and no D-Bus. Only its files are copied out; its shell, apt and
-# coreutils stay behind.
+# distroless base. The Chrome team recommends this binary over full Chrome in
+# new-headless mode for this workload, since it needs no X11, no Wayland and no
+# D-Bus. Only its files are copied out; its shell, apt and coreutils stay
+# behind.
 FROM chromedp/headless-shell:159.0.8154.59 AS rootfs
 
-# The base image ships NO FONTS. Chromium with an empty fontconfig renders tofu
-# boxes or nothing at all, so these are required, not optional.
+# The base image ships no fonts. Chromium with an empty fontconfig renders tofu
+# boxes or nothing at all, so these packages are required.
 #
 # Build with --build-arg FONTS="fonts-liberation" for a Latin-only image; see
 # the README for sizes. fonts-noto-cjk-extra (215MB installed) is deliberately

@@ -101,7 +101,7 @@ func TestLoadConfigNoSandboxAcceptsTrue(t *testing.T) {
 			t.Errorf("PDFRENDER_NO_SANDBOX=%q gave NoSandbox=false", v)
 		}
 	}
-	// Anything else must leave the sandbox on — failing closed is the safe default.
+	// Anything else must leave the sandbox on. Failing closed is the safe default.
 	for _, v := range []string{"0", "false", "yes", "maybe", ""} {
 		c, err := loadConfig(envLookup(map[string]string{"PDFRENDER_NO_SANDBOX": v}))
 		if err != nil {
@@ -113,7 +113,7 @@ func TestLoadConfigNoSandboxAcceptsTrue(t *testing.T) {
 	}
 }
 
-// A bad value must fail loudly rather than silently falling back to a default —
+// A bad value must fail loudly rather than silently falling back to a default:
 // a typo'd PORT should not quietly serve on the wrong one.
 func TestLoadConfigRejectsBadValues(t *testing.T) {
 	tests := []struct {

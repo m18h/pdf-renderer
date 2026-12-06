@@ -1,7 +1,7 @@
 // Package fonts makes a mounted directory of extra fonts visible to Chromium.
 //
 // The image bundles Liberation and Noto, which covers Latin, Cyrillic, Greek,
-// CJK and emoji — but not brand or licensed faces. Rather than require a rebuild
+// CJK and emoji, but not brand or licensed faces. Rather than require a rebuild
 // to add one, a directory of font files can be mounted at runtime and this
 // package wires it into fontconfig before the browser starts.
 package fonts
@@ -72,7 +72,7 @@ func (c *Config) withDefaults() {
 	if c.scanRoots == nil {
 		// Kept in sync with /etc/fonts/fonts.conf in the runtime image. Note that
 		// this Debian's fonts.conf has no XDG include, so a user-level
-		// fontconfig file is NOT picked up automatically — hence FONTCONFIG_FILE
+		// fontconfig file is NOT picked up automatically. Hence FONTCONFIG_FILE
 		// below for directories outside these roots.
 		c.scanRoots = []string{"/usr/share/fonts", "/usr/local/share/fonts"}
 		if home, err := os.UserHomeDir(); err == nil {

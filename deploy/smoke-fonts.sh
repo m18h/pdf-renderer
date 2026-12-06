@@ -2,10 +2,10 @@
 #
 # Verifies that fonts mounted at runtime are actually used by the renderer.
 #
-# The trick is to build a deliberately CJK-less image, then render Japanese text
+# It builds an image without CJK fonts on purpose, then renders Japanese text
 # through it. Without a mounted font that produces tofu boxes; with one it
 # produces a real embedded CJK subset. The resulting PDFs differ by roughly 4x in
-# size, which is a far more honest signal than "the request returned 200".
+# size, which says more than "the request returned 200".
 #
 # Usage: deploy/smoke-fonts.sh [base-image]
 set -euo pipefail
@@ -87,7 +87,7 @@ echo "    ${MOUNTED_SIZE} bytes"
 grep -q 'loaded extra fonts' "$WORKDIR/mounted.log" || fail "the mounted font was not detected"
 pass "font detected at startup"
 
-# A real CJK subset is dramatically larger than a page of .notdef boxes.
+# A real CJK subset is much larger than a page of .notdef boxes.
 if [ "$MOUNTED_SIZE" -le $((BASE_SIZE * 2)) ]; then
   fail "PDF grew from ${BASE_SIZE} to only ${MOUNTED_SIZE} bytes; the mounted font does not appear to be embedded"
 fi

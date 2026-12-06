@@ -236,7 +236,7 @@ func run(cfg config) error {
 
 	logger.Info("shutting down")
 	// The browser pool is closed by the deferred Close, after Shutdown has
-	// drained in-flight renders — those renders still need their tabs.
+	// drained in-flight renders, because those renders still need their tabs.
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.RenderTimeout+15*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {

@@ -72,8 +72,8 @@ func launchChromium(cfg Config) (Handle, error) {
 
 // sandboxHint turns Chromium's opaque sandbox failure into an actionable
 // message. Docker's default seccomp profile denies clone(CLONE_NEWUSER), so the
-// namespace sandbox cannot start in a stock `docker run` — which is exactly why
-// upstream's own image passes --no-sandbox.
+// namespace sandbox cannot start in a stock `docker run`. That is why upstream's
+// own image passes --no-sandbox.
 func sandboxHint(err error) string {
 	if err == nil {
 		return ""
@@ -84,7 +84,7 @@ func sandboxHint(err error) string {
 			return "\nhint: Chromium's sandbox could not start. Either run the container with" +
 				" --security-opt seccomp=deploy/chrome-seccomp.json (preferred), or" +
 				" --cap-add SYS_ADMIN, or set PDFRENDER_NO_SANDBOX=1 to disable the" +
-				" sandbox (weakest — this service renders untrusted HTML)."
+				" sandbox (the weakest option, since this service renders untrusted HTML)."
 		}
 	}
 	return ""
