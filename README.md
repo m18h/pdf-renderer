@@ -294,7 +294,7 @@ network that cannot reach anything it should not.
 
 ## Development
 
-Requires **Go 1.26+**.
+Requires **Go 1.27+**.
 
 ```bash
 go build ./...

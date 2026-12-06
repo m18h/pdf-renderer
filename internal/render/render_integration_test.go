@@ -200,11 +200,15 @@ func assertTopLeftIsRed(t *testing.T, p *browserPool, html string) {
 	defer origin.Close()
 
 	err = p.Do(ctx, func(tabCtx context.Context) error {
-		return chromedp.Run(tabCtx,
+		if err := chromedp.Do(tabCtx,
 			chromedp.Navigate(origin.URL),
-			chromedp.WaitReady("body", chromedp.ByQuery),
-			chromedp.CaptureScreenshot(&shot),
-		)
+			chromedp.WaitReady(chromedp.CSS("body")),
+		); err != nil {
+			return err
+		}
+		var err error
+		shot, err = chromedp.Run(tabCtx, chromedp.CaptureScreenshot())
+		return err
 	})
 	if err != nil {
 		t.Fatalf("screenshot: %v", err)
@@ -238,14 +242,21 @@ func TestRenderFontsAreInstalled(t *testing.T) {
 	defer cancel()
 
 	err = p.Do(ctx, func(tabCtx context.Context) error {
-		return chromedp.Run(tabCtx,
+		if err := chromedp.Do(tabCtx,
 			chromedp.Navigate(origin.URL),
-			chromedp.WaitReady("body", chromedp.ByQuery),
-			chromedp.Evaluate(`document.fonts.ready.then(() =>
-				document.getElementById('cjk').getBoundingClientRect().width)`,
-				&cjkWidth, awaitPromise),
-			chromedp.Evaluate(`document.fonts.check('32px sans-serif')`, &haveLatin),
-		)
+			chromedp.WaitReady(chromedp.CSS("body")),
+		); err != nil {
+			return err
+		}
+		var err error
+		cjkWidth, err = chromedp.Run(tabCtx, chromedp.Evaluate[float64](`document.fonts.ready.then(() =>
+			document.getElementById('cjk').getBoundingClientRect().width)`,
+			chromedp.EvalAwaitPromise))
+		if err != nil {
+			return err
+		}
+		haveLatin, err = chromedp.Run(tabCtx, chromedp.Evaluate[bool](`document.fonts.check('32px sans-serif')`))
+		return err
 	})
 	if err != nil {
 		t.Fatalf("measure text: %v", err)

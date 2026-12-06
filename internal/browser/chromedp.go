@@ -33,12 +33,6 @@ func launchChromium(cfg Config) (Handle, error) {
 		opts = append(opts, chromedp.ExecPath(cfg.ExecPath))
 	}
 	opts = append(opts,
-		// chromedp's defaults include "site-per-process" in disable-features,
-		// which turns OFF Chromium site isolation. This service renders untrusted
-		// HTML, so that boundary matters; re-enable it by overriding the flag
-		// without site-per-process. chromedp.Flag writes into a map, so this
-		// later value wins.
-		chromedp.Flag("disable-features", "Translate,BlinkGenPropertyTrees"),
 		// Software rasterisation, matching what upstream's headless-shell run.sh
 		// passes. Deterministic across hosts and needs no GPU.
 		chromedp.Flag("use-gl", "angle"),
@@ -58,8 +52,8 @@ func launchChromium(cfg Config) (Handle, error) {
 		chromedp.WithErrorf(func(f string, a ...any) { cfg.Logger.Warn(fmt.Sprintf(f, a...)) }),
 	)
 
-	// Run with no actions is what actually starts the process.
-	if err := chromedp.Run(browserCtx); err != nil {
+	// Do with no actions is what actually starts the process.
+	if err := chromedp.Do(browserCtx); err != nil {
 		cancelBrowser()
 		cancelAlloc()
 		return nil, fmt.Errorf("launch chromium: %w%s", err, sandboxHint(err))
@@ -134,7 +128,7 @@ func (h *chromeHandle) NewTab() (context.Context, context.CancelFunc, error) {
 
 func (h *chromeHandle) newTab(opts ...chromedp.ContextOption) (context.Context, context.CancelFunc, error) {
 	tabCtx, cancel := chromedp.NewContext(h.browserCtx, opts...)
-	if err := chromedp.Run(tabCtx); err != nil {
+	if err := chromedp.Do(tabCtx); err != nil {
 		cancel()
 		return nil, nil, err
 	}

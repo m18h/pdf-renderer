@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
@@ -89,7 +90,7 @@ func (r *Renderer) Render(tabCtx context.Context, n *Normalized) (*Result, error
 	defer origin.Close()
 
 	w := &warnings{list: append([]string(nil), n.Warnings...)}
-	chromedp.ListenTarget(tabCtx, func(ev any) {
+	if err := chromedp.Listen(tabCtx, func(ev any) {
 		switch e := ev.(type) {
 		case *network.EventLoadingFailed:
 			w.add("subresource failed to load: " + e.ErrorText)
@@ -98,36 +99,44 @@ func (r *Renderer) Render(tabCtx context.Context, n *Normalized) (*Result, error
 				w.add("script error: " + e.ExceptionDetails.Text)
 			}
 		}
-	})
-
-	var actions []chromedp.Action
-
-	// Emulation must precede Navigate. Applied afterwards, devicePixelRatio is
-	// still 1 during initial layout, so Chromium picks the 1x candidate from
-	// every srcset/image-set() and the dpi mapping does nothing.
-	if n.EmulateMetrics {
-		actions = append(actions, emulation.SetDeviceMetricsOverride(
-			n.ViewportW, n.ViewportH, n.DeviceScaleFactor, false))
+	}); err != nil {
+		return nil, renderError(err)
 	}
-	// wkhtmltopdf rendered with screen media by default; Chromium's printToPDF
-	// uses print. Set this explicitly so the default stays screen.
-	actions = append(actions, emulation.SetEmulatedMedia().WithMedia(n.MediaType))
 
-	var pdf []byte
-	actions = append(actions,
-		r.navigate(origin.URL, w),
-		r.waitReady(w),
-		printToPDF(n.printParams(), &pdf),
-	)
-
-	if err := chromedp.Run(tabCtx, actions...); err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			return nil, &Error{Kind: KindTimeout, Msg: "render timed out", Err: err}
+	pdf, err := chromedp.Run(tabCtx, func(ctx context.Context, t *chromedp.Target) ([]byte, error) {
+		// Emulation must precede Navigate. Applied afterwards, devicePixelRatio is
+		// still 1 during initial layout, so Chromium picks the 1x candidate from
+		// every srcset/image-set() and the dpi mapping does nothing.
+		if n.EmulateMetrics {
+			if _, err := cdp.Call(ctx, t, emulation.SetDeviceMetricsOverride, emulation.SetDeviceMetricsOverrideParams{
+				Width:             n.ViewportW,
+				Height:            n.ViewportH,
+				DeviceScaleFactor: n.DeviceScaleFactor,
+			}); err != nil {
+				return nil, err
+			}
 		}
-		if errors.Is(err, context.Canceled) {
-			return nil, &Error{Kind: KindTimeout, Msg: "render cancelled", Err: err}
+		// wkhtmltopdf rendered with screen media by default; Chromium's printToPDF
+		// uses print. Set this explicitly so the default stays screen.
+		if _, err := cdp.Call(ctx, t, emulation.SetEmulatedMedia, emulation.SetEmulatedMediaParams{
+			Media: n.MediaType,
+		}); err != nil {
+			return nil, err
 		}
-		return nil, internalf(err, "render")
+		if err := r.navigate(ctx, t, origin.URL, w); err != nil {
+			return nil, err
+		}
+		if err := r.waitReady(ctx, t, w); err != nil {
+			return nil, err
+		}
+		res, err := cdp.Call(ctx, t, page.PrintToPDF, n.printParams())
+		if err != nil {
+			return nil, err
+		}
+		return res.Data, nil
+	})
+	if err != nil {
+		return nil, renderError(err)
 	}
 
 	// Zero hits means Chromium never fetched our document, which yields a blank
@@ -150,21 +159,19 @@ func (r *Renderer) Render(tabCtx context.Context, n *Normalized) (*Result, error
 // budget. On expiry the document is already parsed and laid out, so printing what
 // we have is both possible and the behaviour callers had under wkhtmltopdf, whose
 // default was --load-error-handling ignore.
-func (r *Renderer) navigate(url string, w *warnings) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		sub, cancel := context.WithTimeout(ctx, r.budget())
-		defer cancel()
+func (r *Renderer) navigate(ctx context.Context, t *chromedp.Target, url string, w *warnings) error {
+	sub, cancel := context.WithTimeout(ctx, r.budget())
+	defer cancel()
 
-		err := chromedp.Navigate(url).Do(sub)
-		if err == nil {
-			return nil
-		}
-		if ctx.Err() == nil && sub.Err() != nil {
-			w.add("page did not finish loading within the ready timeout; rendered it as-is")
-			return nil
-		}
-		return err
-	})
+	_, err := chromedp.Navigate(url)(sub, t)
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() == nil && sub.Err() != nil {
+		w.add("page did not finish loading within the ready timeout; rendered it as-is")
+		return nil
+	}
+	return err
 }
 
 func (r *Renderer) budget() time.Duration {
@@ -180,49 +187,43 @@ func (r *Renderer) budget() time.Duration {
 // The timeout lives on a child context so its expiry does not poison tabCtx, and
 // the parent's own error is checked to tell "one slow image ran out its budget"
 // (proceed) from "the whole request was cancelled" (abort).
-func (r *Renderer) waitReady(w *warnings) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		sub, cancel := context.WithTimeout(ctx, r.budget())
-		defer cancel()
+func (r *Renderer) waitReady(ctx context.Context, t *chromedp.Target, w *warnings) error {
+	sub, cancel := context.WithTimeout(ctx, r.budget())
+	defer cancel()
 
-		var ok bool
-		err := chromedp.Evaluate(readyExpr, &ok, func(p *runtime.EvaluateParams) *runtime.EvaluateParams {
-			return p.WithAwaitPromise(true)
-		}).Do(sub)
-		if err == nil {
-			return nil
-		}
-		if ctx.Err() == nil && sub.Err() != nil {
-			w.add("timed out waiting for fonts and images; rendered the page as-is")
-			return nil
-		}
-		return err
-	})
+	_, err := chromedp.Evaluate[bool](readyExpr, chromedp.EvalAwaitPromise)(sub, t)
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() == nil && sub.Err() != nil {
+		w.add("timed out waiting for fonts and images; rendered the page as-is")
+		return nil
+	}
+	return err
+}
+
+// renderError classifies a failure from the browser. A deadline or a
+// cancellation is the caller's budget running out, not a fault of the service.
+func renderError(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return &Error{Kind: KindTimeout, Msg: "render timed out", Err: err}
+	}
+	if errors.Is(err, context.Canceled) {
+		return &Error{Kind: KindTimeout, Msg: "render cancelled", Err: err}
+	}
+	return internalf(err, "render")
 }
 
 // Probe evaluates a trivial expression on a tab. A readiness check uses this to
 // confirm the browser actually responds, rather than trusting the pool's
 // bookkeeping about whether it should.
 func Probe(tabCtx context.Context) error {
-	var got int
-	if err := chromedp.Run(tabCtx, chromedp.Evaluate("1+1", &got)); err != nil {
+	got, err := chromedp.Run(tabCtx, chromedp.Evaluate[int]("1+1"))
+	if err != nil {
 		return internalf(err, "browser probe")
 	}
 	if got != 2 {
 		return internalf(nil, "browser probe returned %d, want 2", got)
 	}
 	return nil
-}
-
-// printToPDF wraps Page.printToPDF, which returns three values and therefore
-// cannot be used as a bare chromedp.Action.
-func printToPDF(p *page.PrintToPDFParams, out *[]byte) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		data, _, err := p.Do(ctx)
-		if err != nil {
-			return err
-		}
-		*out = data
-		return nil
-	})
 }
