@@ -315,8 +315,8 @@ really is searchable), that `printBackground` paints, that CJK glyphs measure co
 that `dpi` actually selects the 2x `srcset` candidate, and that the pool recovers from
 `Browser.crash`.
 
-The container smoke test covers what no Go test can — fonts installed, the ENTRYPOINT
-override, non-root with a writable `$HOME`, PID-1 reaping, missing shared libraries:
+The container smoke test covers what no Go test can — fonts installed, non-root with a
+writable `$HOME`, PID-1 reaping, missing shared libraries, and that the image has no shell:
 
 ```bash
 docker build -t pdf-renderer:smoke .
@@ -330,14 +330,30 @@ golangci-lint run ./...
 golangci-lint run --build-tags browser ./...
 ```
 
-### Smaller image
+### Image contents and size
 
-The default image bundles Noto CJK and colour emoji, and weighs **819MB** on disk (the
-`chromedp/headless-shell` base alone is 517MB). For Latin-only documents:
+The runtime is [distroless](https://github.com/GoogleContainerTools/distroless)
+(`gcr.io/distroless/cc-debian13`): no shell, no package manager, no coreutils. The build
+copies in only what the service runs: Chromium's headless shell, the libraries it loads,
+fontconfig, the fonts and tini. Every copied package keeps its dpkg record under
+`/var/lib/dpkg/status.d`, as distroless does for its own, so image scanners such as Trivy
+still see them.
+Debugging without a shell means `docker exec <container> fc-list`, the logs, and the
+`/readyz` endpoint.
+
+The default image bundles Noto CJK and colour emoji. For Latin-only documents:
 
 ```bash
-docker build --build-arg FONTS="fonts-liberation fonts-noto-core" -t pdf-renderer:latin .
+docker build --build-arg FONTS="fonts-liberation" -t pdf-renderer:latin .
 ```
 
-That measures **628MB** — 191MB smaller — at the cost of rendering CJK, emoji and other
-non-Latin scripts as tofu boxes.
+Liberation covers Latin, Greek and Cyrillic; CJK, emoji and other scripts render as tofu
+boxes. Sizes measured on linux/arm64, compressed as `docker save | gzip -1`, which is close
+to what a registry pull transfers:
+
+| Image | On disk | Compressed |
+|---|---|---|
+| Default fonts | 745MB | 250MB |
+| Latin-only (`FONTS="fonts-liberation"`) | 488MB | 144MB |
+
+Chromium itself is about 250MB of that, so it sets the floor.
