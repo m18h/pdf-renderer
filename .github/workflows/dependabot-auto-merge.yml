@@ -1,0 +1,27 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for every Dependabot PR. GitHub then merges the PR once
+# the checks that the "master: CI must pass" ruleset requires (lint, test,
+# test-browser, build) succeed, and never merges a PR whose checks fail.
+#
+# Every update type is included, majors too: each headless-shell release is a
+# Chromium major version, and skipping majors would skip Chromium. The CI gate
+# runs the browser integration tests and both container smoke tests.
+on:
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable-auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'm18h/pdf-renderer'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable auto-merge
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
