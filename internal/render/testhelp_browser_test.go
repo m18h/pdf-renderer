@@ -14,21 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/runtime"
-	"github.com/chromedp/chromedp"
-
 	"github.com/m18h/pdf-renderer/internal/browser"
 )
 
 // browserPool aliases the concrete pool so test signatures stay short.
 type browserPool = browser.Pool
-
-// awaitPromise makes chromedp.Evaluate resolve a returned promise.
-func awaitPromise(p *runtime.EvaluateParams) *runtime.EvaluateParams {
-	return p.WithAwaitPromise(true)
-}
-
-var _ = chromedp.Run // keep the import used across build configurations
 
 func decodePNG(data []byte) (image.Image, error) {
 	return png.Decode(bytes.NewReader(data))

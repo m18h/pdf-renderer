@@ -12,6 +12,7 @@ import (
 	"time"
 
 	cdpbrowser "github.com/chromedp/cdproto/browser"
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/chromedp"
 )
 
@@ -64,8 +65,8 @@ func evalOK(t *testing.T, p *Pool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	return p.Do(ctx, func(tabCtx context.Context) error {
-		var got int
-		if err := chromedp.Run(tabCtx, chromedp.Evaluate("1+1", &got)); err != nil {
+		got, err := chromedp.Run(tabCtx, chromedp.Evaluate[int]("1+1"))
+		if err != nil {
 			return err
 		}
 		if got != 2 {
@@ -95,7 +96,7 @@ func TestRendererCrashRecovery(t *testing.T) {
 	// Navigating to chrome://crash kills that renderer process. The error is
 	// expected; what matters is what happens next.
 	_ = p.Do(ctx, func(tabCtx context.Context) error {
-		return chromedp.Run(tabCtx, chromedp.Navigate("chrome://crash"))
+		return chromedp.Do(tabCtx, chromedp.Navigate("chrome://crash"))
 	})
 
 	if err := evalOK(t, p); err != nil {
@@ -112,9 +113,8 @@ func TestBrowserCrashRecovery(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	_ = p.Do(ctx, func(tabCtx context.Context) error {
-		return chromedp.Run(tabCtx, chromedp.ActionFunc(func(c context.Context) error {
-			return cdpbrowser.Crash().Do(c)
-		}))
+		_, err := chromedp.CallBrowser(tabCtx, cdpbrowser.Crash, cdp.Empty{})
+		return err
 	})
 
 	// Self-healing may take one failed attempt; it must not take forever.

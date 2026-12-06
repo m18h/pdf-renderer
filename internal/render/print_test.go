@@ -25,21 +25,21 @@ func TestPrintParamsA4Portrait(t *testing.T) {
 
 	closeTo(t, "PaperWidth", p.PaperWidth, 8.267716535433071)
 	closeTo(t, "PaperHeight", p.PaperHeight, 11.692913385826772)
-	exactly(t, "MarginTop", p.MarginTop, 0)
-	exactly(t, "MarginBottom", p.MarginBottom, 0)
-	exactly(t, "MarginLeft", p.MarginLeft, 0)
-	exactly(t, "MarginRight", p.MarginRight, 0)
+	exactly(t, "MarginTop", *p.MarginTop, 0)
+	exactly(t, "MarginBottom", *p.MarginBottom, 0)
+	exactly(t, "MarginLeft", *p.MarginLeft, 0)
+	exactly(t, "MarginRight", *p.MarginRight, 0)
 
-	if p.Landscape {
+	if *p.Landscape {
 		t.Error("Landscape = true, want false")
 	}
-	if !p.PrintBackground {
+	if !*p.PrintBackground {
 		t.Error("PrintBackground = false, want true")
 	}
-	if p.PreferCSSPageSize {
+	if *p.PreferCSSPageSize {
 		t.Error("PreferCSSPageSize = true, want false: our paper size must win")
 	}
-	if p.DisplayHeaderFooter {
+	if *p.DisplayHeaderFooter {
 		t.Error("DisplayHeaderFooter = true, want false")
 	}
 	exactly(t, "Scale", p.Scale, 1.0)
@@ -102,7 +102,7 @@ func TestPrintParamsLandscapeDoesNotSwapPaper(t *testing.T) {
 	n := mustNormalize(t, &Request{HTMLBody: "x", PageSize: "A4", Orientation: "Landscape"})
 	p := n.printParams()
 
-	if !p.Landscape {
+	if !*p.Landscape {
 		t.Fatal("Landscape = false, want true")
 	}
 	closeTo(t, "PaperWidth", p.PaperWidth, 8.267716535433071)
@@ -115,10 +115,10 @@ func TestPrintParamsMarginConversion(t *testing.T) {
 		MarginTop: f(10), MarginBottom: f(20), MarginLeft: f(5), MarginRight: f(2.5),
 	})
 	p := n.printParams()
-	closeTo(t, "MarginTop", p.MarginTop, 10.0/25.4)
-	closeTo(t, "MarginBottom", p.MarginBottom, 20.0/25.4)
-	closeTo(t, "MarginLeft", p.MarginLeft, 5.0/25.4)
-	closeTo(t, "MarginRight", p.MarginRight, 2.5/25.4)
+	closeTo(t, "MarginTop", *p.MarginTop, 10.0/25.4)
+	closeTo(t, "MarginBottom", *p.MarginBottom, 20.0/25.4)
+	closeTo(t, "MarginLeft", *p.MarginLeft, 5.0/25.4)
+	closeTo(t, "MarginRight", *p.MarginRight, 2.5/25.4)
 }
 
 func TestPrintParamsPageRanges(t *testing.T) {

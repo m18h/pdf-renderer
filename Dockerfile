@@ -4,7 +4,7 @@
 # build — runs natively and cross-compiles via GOOS/GOARCH, so the Go build
 # never goes through QEMU on a multi-arch build.
 ##############################################################################
-FROM --platform=$BUILDPLATFORM golang:1.27.1-alpine3.24 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24 AS builder
 
 ENV CGO_ENABLED=0
 WORKDIR /src
@@ -31,7 +31,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # with just five runtime libs. The Chrome team recommends this binary (rather
 # than full Chrome in new-headless mode) for exactly this workload: it needs no
 # X11, no Wayland and no D-Bus.
-FROM chromedp/headless-shell:157.0.8103.15 AS runtime
+FROM chromedp/headless-shell:159.0.8154.59 AS runtime
 
 LABEL org.opencontainers.image.title="pdf-renderer" \
       org.opencontainers.image.description="HTML to PDF micro-service (headless Chromium)" \
