@@ -119,9 +119,8 @@ func TestRenderMediaBoxDimensions(t *testing.T) {
 // Note we do not compare extracted strings: Chromium emits Type0/Identity-H
 // fonts whose text operators carry glyph indices, and rsc.io/pdf does not apply
 // the ToUnicode CMap needed to map those back to characters. The markers below
-// are the actual guarantees — real glyph runs, an embedded font program, and a
-// ToUnicode CMap, which together are what make a viewer able to select, copy and
-// search the text.
+// are what a viewer needs to select, copy and search the text: real glyph runs,
+// an embedded font program, and a ToUnicode CMap.
 func TestRenderProducesSelectableText(t *testing.T) {
 	p := testPool(t)
 	res := renderFixture(t, p, &Request{HTMLBody: fixture(t, "simple.html")})
@@ -272,7 +271,7 @@ func TestRenderFontsAreInstalled(t *testing.T) {
 	}
 }
 
-// One unreachable image must never hang or fail a render — wkhtmltopdf defaulted
+// One unreachable image must never hang or fail a render. wkhtmltopdf defaulted
 // to ignoring load errors and callers depend on that.
 func TestRenderSurvivesUnreachableImage(t *testing.T) {
 	p := testPool(t)

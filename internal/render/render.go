@@ -154,11 +154,11 @@ func (r *Renderer) Render(tabCtx context.Context, n *Normalized) (*Result, error
 // navigate loads the document, bounded by the ready budget.
 //
 // chromedp.Navigate waits for the frame's load event, which never fires while a
-// subresource hangs — so without its own deadline a single unresponsive external
+// subresource hangs. Without its own deadline, a single unresponsive external
 // image would stall the render for the whole request timeout, not just the ready
 // budget. On expiry the document is already parsed and laid out, so printing what
-// we have is both possible and the behaviour callers had under wkhtmltopdf, whose
-// default was --load-error-handling ignore.
+// we have works, and it matches what callers got from wkhtmltopdf, whose default
+// was --load-error-handling ignore.
 func (r *Renderer) navigate(ctx context.Context, t *chromedp.Target, url string, w *warnings) error {
 	sub, cancel := context.WithTimeout(ctx, r.budget())
 	defer cancel()
@@ -181,8 +181,8 @@ func (r *Renderer) budget() time.Duration {
 	return DefaultReadyTimeout
 }
 
-// waitReady blocks until the document's assets settle, or the ready budget runs
-// out — in which case it prints what it has and records a warning.
+// waitReady blocks until the document's assets settle or the ready budget runs
+// out. On timeout it prints what it has and records a warning.
 //
 // The timeout lives on a child context so its expiry does not poison tabCtx, and
 // the parent's own error is checked to tell "one slow image ran out its budget"
