@@ -1,22 +1,36 @@
 version: 2
 updates:
-  # Go modules
+  # Go modules. Every update goes in one PR: chromedp and cdproto have to move
+  # together, and a PR that bumps only one of them cannot compile.
   - package-ecosystem: gomod
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+    groups:
+      go-modules:
+        patterns: ["*"]
+      go-modules-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   # GitHub Actions (keeps the pinned SHAs current)
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   # Docker base images. This entry is what keeps Chromium current: a new
   # Chromium in chromedp/headless-shell opens a PR that runs the full suite,
-  # which a cron against a pinned tag never would.
+  # which a cron against a pinned tag never would. Daily, so a Chromium
+  # security release lands quickly; grouped, so the Go builder, headless-shell
+  # and the distroless digest share one PR that Dependabot updates in place.
   - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: daily
+    groups:
+      docker-images:
+        patterns: ["*"]
