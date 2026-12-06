@@ -103,15 +103,29 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:${PORT}/api/ren
 [ "$CODE" = "400" ] || fail "malformed JSON returned $CODE, want 400"
 pass "malformed JSON -> 400 (and the service is still up)"
 
+# The image has no shell or ps, so read the processes from the host side.
+# docker top runs ps outside the container against the container's processes.
+# docker top needs a pid column, and only pid, user, stat and comm exist in
+# every ps it may use (Docker Desktop's is BusyBox). user prints the numeric
+# UID, since no host account has UID 10001.
+PROCS="$(docker top "$CONTAINER" -eo pid,user,stat,comm | tail -n +2)"
+[ -n "$PROCS" ] || fail "docker top listed no processes"
+
 echo "==> checking the container runs as non-root"
-UID_IN_CONTAINER=$(docker exec "$CONTAINER" id -u 2>/dev/null || echo "unknown")
-[ "$UID_IN_CONTAINER" = "10001" ] || fail "container UID is $UID_IN_CONTAINER, want 10001"
-pass "running as UID 10001"
+NOT_RENDER="$(printf '%s\n' "$PROCS" | awk '$2 != "10001"')"
+[ -z "$NOT_RENDER" ] || fail "processes not running as UID 10001:"$'\n'"$NOT_RENDER"
+pass "every process runs as UID 10001"
 
 echo "==> checking for zombie processes"
-ZOMBIES=$(docker exec "$CONTAINER" sh -c "ps -eo stat 2>/dev/null | grep -c '^Z' || true" | tr -d ' ')
-[ "${ZOMBIES:-0}" -eq 0 ] || fail "$ZOMBIES zombie processes; tini is not reaping"
+ZOMBIES="$(printf '%s\n' "$PROCS" | awk '$3 ~ /^Z/' | wc -l | tr -d ' ')"
+[ "$ZOMBIES" -eq 0 ] || fail "$ZOMBIES zombie processes; tini is not reaping"
 pass "no zombie processes"
+
+echo "==> checking the image has no shell"
+if docker exec "$CONTAINER" /bin/sh -c true >/dev/null 2>&1; then
+  fail "/bin/sh exists in the image"
+fi
+pass "no /bin/sh"
 
 echo
 echo "SMOKE PASS"
