@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # with no shell and no package manager. Pinned by digest because distroless
 # publishes no versioned tags; Dependabot keeps the digest current.
 ##############################################################################
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS distroless
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS distroless
 
 ##############################################################################
 # rootfs: assembles every file the runtime adds on top of distroless.
