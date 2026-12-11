@@ -40,7 +40,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872
 # new-headless mode for this workload, since it needs no X11, no Wayland and no
 # D-Bus. Only its files are copied out; its shell, apt and coreutils stay
 # behind.
-FROM chromedp/headless-shell:159.0.8154.59 AS rootfs
+FROM chromedp/headless-shell:160.0.8171.0 AS rootfs
 
 # The base image ships no fonts. Chromium with an empty fontconfig renders tofu
 # boxes or nothing at all, so these packages are required.
