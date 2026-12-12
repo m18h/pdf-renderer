@@ -3,8 +3,8 @@ module github.com/m18h/pdf-renderer
 go 1.27.4
 
 require (
-	github.com/chromedp/cdproto v0.161.2
-	github.com/chromedp/chromedp v0.24.4
+	github.com/chromedp/cdproto v0.161.4
+	github.com/chromedp/chromedp v0.24.8
 	github.com/gin-gonic/gin v1.12.0
 	rsc.io/pdf v0.1.1
 )
