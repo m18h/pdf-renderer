@@ -3,9 +3,9 @@ module github.com/m18h/pdf-renderer
 go 1.27.4
 
 require (
-	github.com/chromedp/cdproto v0.162.6
-	github.com/chromedp/chromedp v0.24.8
-	github.com/gin-gonic/gin v1.12.0
+	github.com/chromedp/cdproto v0.162.8
+	github.com/chromedp/chromedp v0.25.0
+	github.com/gin-gonic/gin v1.13.0
 	rsc.io/pdf v0.1.1
 )
 
@@ -36,7 +36,7 @@ require (
 	go.mongodb.org/mongo-driver/v2 v2.10.1 // indirect
 	golang.org/x/arch v0.33.0 // indirect
 	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
